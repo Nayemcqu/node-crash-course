@@ -9,36 +9,104 @@ const users=[
 
 ]
 
+//Logger middleware
+ const logger=(req,res,next)=>{
 
-const server=createServer((req,res)=>{
-if(req.url==='/api/users' && req.method==='GET'){
+    console.log(`${req.method} ${req.url}`);
+    next();
 
-    res.setHeader('Content-Type','application/json');
-    res.write(JSON.stringify(users))
+ }
+
+const jsonMiddleware=(req,res,next)=>{
+res.setHeader('Content-Type','application/json');
+next();
+
+}
+
+// Route handler for GET /api/users
+
+const getUsersHandler=(req,res)=>{
+     res.write(JSON.stringify(users))
     res.end();
 }
-else if(req.url.match(/\/api\/users\/([0-9]+)/) && req.method==='GET'){
-    const id=req.url.split('/')[3];
+
+// Route handler for GET /api/users/:id
+
+const getUsersByIdHandler=(req,res)=>{
+
+ const id=req.url.split('/')[3];
     const user=users.find(u=>u.id===parseInt(id));
      res.setHeader('Content-Type','applicaton/json');
 
     if(user){
     res.write(JSON.stringify(user))
-   
+   res.end();
     }
 else {
     res.statusCode=404;
-    res.write(JSON.stringify([JSON.stringify({message:'User not found'})]))
+    res.write(JSON.stringify('User not found'))
+    res.end();
 }
-res.end();
-}
-else{
-    
-res.setHeader('Content-Type','text/html');
-    res.writeHead(404);
-    res.end('<h1>Page Not Found</h1>');
 
 }
+
+// route handler for post
+
+const createUserHandler=(req,res)=>{
+let body='';
+
+//Listen for the data
+req.on('data',(chunk)=>{
+    body+=chunk.toString();
+
+});
+
+req.on('end',()=>{
+const newUser=JSON.parse(body);
+users.push(newUser);
+res.statusCode=201;
+res.write(JSON.stringify(newUser));
+res.end()
+})
+
+}
+
+
+// not found handler
+
+const notFoundHanlder=(req,res)=>{
+res.writeHead(404);
+    res.write(JSON.stringify('Page not found'));
+
+}
+
+
+const server=createServer((req,res)=>{
+    logger(req,res,()=>{
+jsonMiddleware(req,res,()=>{
+
+    if(req.url==='/api/users' && req.method==='GET'){
+
+  getUsersHandler(req,res);      
+
+}
+else if(req.url.match(/\/api\/users\/([0-9]+)/) && req.method==='GET'){
+
+getUsersByIdHandler(req,res);
+
+}
+else if(req.url==='/api/users' && req.method==='POST'){
+createUserHandler(req,res);
+}
+
+else{
+    notFoundHanlder(req,res);
+}
+
+})
+
+    })
+
 }
 )
 
